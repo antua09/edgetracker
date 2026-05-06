@@ -9,8 +9,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        bg: "#0a0a0f",
+        card: "#111118",
+        border: "#1e1e2e",
+        green: "#2ecc71",
+        red: "#e74c3c",
+        amber: "#f39c12",
+        muted: "#6b7280",
+        text: "#e8e8f0",
+      },
+      fontFamily: {
+        mono: ["DM Mono", "monospace"],
+        heading: ["Bebas Neue", "sans-serif"],
       },
     },
   },
