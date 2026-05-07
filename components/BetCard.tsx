@@ -120,7 +120,7 @@ export default function BetCard({
       {/* Edit/delete */}
       {showEdit && (
         <div className="flex gap-2 border-t border-[#1e1e2e] pt-3">
-          <Link href={`/edit/${bet.id}`} className="flex-1">
+          <Link href={`/edit?id=${bet.id}`} className="flex-1">
             <Button variant="secondary" size="sm" className="w-full">
               <Pencil className="w-3 h-3" /> Edit
             </Button>

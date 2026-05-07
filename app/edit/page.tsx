@@ -1,11 +1,15 @@
 'use client'
 
+import { Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useStore } from '@/lib/store'
 import BetForm from '@/components/BetForm'
 import Link from 'next/link'
 
-export default function EditBetPage({ params }: { params: { id: string } }) {
-  const bet = useStore((s) => s.bets.find((b) => b.id === params.id))
+function EditBetContent() {
+  const searchParams = useSearchParams()
+  const id = searchParams.get('id') ?? ''
+  const bet = useStore((s) => s.bets.find((b) => b.id === id))
 
   if (!bet) {
     return (
@@ -19,4 +23,12 @@ export default function EditBetPage({ params }: { params: { id: string } }) {
   }
 
   return <BetForm existing={bet} />
+}
+
+export default function EditBetPage() {
+  return (
+    <Suspense fallback={null}>
+      <EditBetContent />
+    </Suspense>
+  )
 }
