@@ -18,13 +18,6 @@ export interface Config {
   currentBankrollOverride?: number
 }
 
-export interface Profile {
-  id: string
-  name: string
-  bets: Bet[]
-  config: Config
-}
-
 export interface BankrollSnapshot {
   date: string
   bankroll: number

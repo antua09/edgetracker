@@ -6,43 +6,31 @@ import { formatCurrency } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Check, AlertTriangle, Plus, Pencil, Trash2, User } from 'lucide-react'
+import { Check, AlertTriangle } from 'lucide-react'
+import { useAuth } from '@/lib/authContext'
 
 export default function SettingsPage() {
-  const {
-    config, setConfig, bets,
-    profiles, activeProfileId,
-    createProfile, switchProfile, deleteProfile, renameProfile,
-  } = useStore()
+  const { config, setConfig, bets } = useStore()
+  const { user } = useAuth()
 
-  // Bankroll config
   const [bankroll, setBankroll] = useState(String(config.initialBankroll))
   const [unitPct, setUnitPct] = useState(String(config.unitPct))
   const [saved, setSaved] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  // Manual bankroll override
   const [manualBankroll, setManualBankroll] = useState(
     config.currentBankrollOverride !== undefined ? String(config.currentBankrollOverride) : ''
   )
   const [manualSaved, setManualSaved] = useState(false)
-
-  // Profile management
-  const [newProfileName, setNewProfileName] = useState('')
-  const [renamingId, setRenamingId] = useState<string | null>(null)
-  const [renameValue, setRenameValue] = useState('')
   const [showReset, setShowReset] = useState(false)
 
-  // Sync local form state when profile switches
   useEffect(() => {
     setBankroll(String(config.initialBankroll))
     setUnitPct(String(config.unitPct))
     setManualBankroll(
       config.currentBankrollOverride !== undefined ? String(config.currentBankrollOverride) : ''
     )
-    setErrors({})
-    setSaved(false)
-  }, [activeProfileId])
+  }, [config])
 
   const parsedBankroll = parseFloat(bankroll)
   const parsedUnitPct = parseFloat(unitPct)
@@ -62,51 +50,33 @@ export default function SettingsPage() {
     return e
   }
 
-  function handleSave() {
+  async function handleSave() {
     const errs = validate()
     if (Object.keys(errs).length) { setErrors(errs); return }
-    setConfig({ initialBankroll: parsedBankroll, unitPct: parsedUnitPct })
+    await setConfig({ initialBankroll: parsedBankroll, unitPct: parsedUnitPct })
     setSaved(true)
     setErrors({})
     setTimeout(() => setSaved(false), 2500)
   }
 
-  function handleSaveManual() {
+  async function handleSaveManual() {
     const val = parseFloat(manualBankroll)
     if (isNaN(val) || val <= 0) return
-    setConfig({ currentBankrollOverride: val })
+    await setConfig({ currentBankrollOverride: val })
     setManualSaved(true)
     setTimeout(() => setManualSaved(false), 2500)
   }
 
-  function handleClearManual() {
-    setConfig({ currentBankrollOverride: undefined })
+  async function handleClearManual() {
+    await setConfig({ currentBankrollOverride: undefined })
     setManualBankroll('')
-  }
-
-  function handleCreateProfile() {
-    const name = newProfileName.trim()
-    if (!name) return
-    createProfile(name)
-    setNewProfileName('')
-  }
-
-  function handleStartRename(id: string, currentName: string) {
-    setRenamingId(id)
-    setRenameValue(currentName)
-  }
-
-  function handleConfirmRename(id: string) {
-    const name = renameValue.trim()
-    if (name) renameProfile(id, name)
-    setRenamingId(null)
   }
 
   return (
     <div className="page-enter space-y-6 max-w-lg">
       <div>
         <h1 className="font-heading text-3xl tracking-widest text-[#e8e8f0]">SETTINGS</h1>
-        <p className="text-xs text-[#6b7280] font-mono mt-0.5">Bankroll & profile configuration</p>
+        <p className="text-xs text-[#6b7280] font-mono mt-0.5">{user?.email}</p>
       </div>
 
       {/* Current stats */}
@@ -119,7 +89,8 @@ export default function SettingsPage() {
           </div>
           <div>
             <p className="text-xs text-[#6b7280] mb-1">
-              Current{config.currentBankrollOverride !== undefined && (
+              Current
+              {config.currentBankrollOverride !== undefined && (
                 <span className="ml-1 text-[#f39c12]">manual</span>
               )}
             </p>
@@ -148,7 +119,6 @@ export default function SettingsPage() {
           error={errors.bankroll}
           hint="Starting bankroll used to calculate P&L"
         />
-
         <Input
           id="unitPct"
           label="Unit Size (% of bankroll)"
@@ -162,7 +132,6 @@ export default function SettingsPage() {
           error={errors.unitPct}
           hint="1 unit = X% of initial bankroll. 2% is common."
         />
-
         {previewUnit !== null && (
           <div className="rounded-lg border border-[#1e1e2e] bg-[#0a0a0f] p-3">
             <p className="text-[10px] uppercase tracking-widest text-[#6b7280] mb-2">Unit Sizes Preview</p>
@@ -176,7 +145,6 @@ export default function SettingsPage() {
             </div>
           </div>
         )}
-
         <Button variant="primary" className="w-full" onClick={handleSave}>
           {saved ? <><Check className="w-4 h-4" /> Saved</> : 'Save Settings'}
         </Button>
@@ -190,31 +158,28 @@ export default function SettingsPage() {
             Override the calculated bankroll with your actual account balance.
           </p>
         </div>
-
-        <div className="flex gap-2">
-          <Input
-            id="manualBankroll"
-            label=""
-            type="number"
-            min="1"
-            step="any"
-            placeholder="e.g. 1250.00"
-            value={manualBankroll}
-            onChange={(e) => setManualBankroll(e.target.value)}
-            className="flex-1"
-          />
-          <div className="flex gap-2 pt-0 items-end pb-0.5">
-            <Button variant="primary" size="sm" onClick={handleSaveManual} disabled={!manualBankroll}>
-              {manualSaved ? <Check className="w-4 h-4" /> : 'Set'}
-            </Button>
-            {config.currentBankrollOverride !== undefined && (
-              <Button variant="secondary" size="sm" onClick={handleClearManual}>
-                Clear
-              </Button>
-            )}
+        <div className="flex gap-2 items-end">
+          <div className="flex-1">
+            <Input
+              id="manualBankroll"
+              label=""
+              type="number"
+              min="1"
+              step="any"
+              placeholder="e.g. 1250.00"
+              value={manualBankroll}
+              onChange={(e) => setManualBankroll(e.target.value)}
+            />
           </div>
+          <Button variant="primary" size="sm" onClick={handleSaveManual} disabled={!manualBankroll} className="mb-0.5">
+            {manualSaved ? <Check className="w-4 h-4" /> : 'Set'}
+          </Button>
+          {config.currentBankrollOverride !== undefined && (
+            <Button variant="secondary" size="sm" onClick={handleClearManual} className="mb-0.5">
+              Clear
+            </Button>
+          )}
         </div>
-
         {config.currentBankrollOverride !== undefined && (
           <p className="text-xs text-[#f39c12] font-mono">
             Override active: {formatCurrency(config.currentBankrollOverride)}
@@ -222,104 +187,30 @@ export default function SettingsPage() {
         )}
       </Card>
 
-      {/* Profile management */}
-      <Card className="space-y-4">
-        <p className="text-[10px] uppercase tracking-widest text-[#6b7280]">Profiles</p>
-
-        <div className="space-y-2">
-          {profiles.map((p) => (
-            <div
-              key={p.id}
-              className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border transition-colors ${
-                p.id === activeProfileId
-                  ? 'border-[#2ecc71]/30 bg-[#2ecc71]/5'
-                  : 'border-[#1e1e2e] bg-[#0a0a0f]'
-              }`}
-            >
-              <User className={`w-4 h-4 shrink-0 ${p.id === activeProfileId ? 'text-[#2ecc71]' : 'text-[#3a3a4e]'}`} />
-
-              {renamingId === p.id ? (
-                <input
-                  autoFocus
-                  value={renameValue}
-                  onChange={(e) => setRenameValue(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleConfirmRename(p.id); if (e.key === 'Escape') setRenamingId(null) }}
-                  className="flex-1 bg-transparent text-sm font-mono text-[#e8e8f0] border-b border-[#2ecc71] outline-none"
-                />
-              ) : (
-                <span className="flex-1 text-sm font-mono text-[#e8e8f0] truncate">{p.name}</span>
-              )}
-
-              {p.id === activeProfileId && renamingId !== p.id && (
-                <span className="text-[10px] font-mono text-[#2ecc71] uppercase tracking-widest">active</span>
-              )}
-
-              <div className="flex gap-1 shrink-0">
-                {renamingId === p.id ? (
-                  <Button size="sm" variant="primary" onClick={() => handleConfirmRename(p.id)}>
-                    <Check className="w-3 h-3" />
-                  </Button>
-                ) : (
-                  <>
-                    {p.id !== activeProfileId && (
-                      <Button size="sm" variant="secondary" onClick={() => switchProfile(p.id)}>
-                        Switch
-                      </Button>
-                    )}
-                    <Button size="sm" variant="secondary" onClick={() => handleStartRename(p.id, p.name)}>
-                      <Pencil className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => deleteProfile(p.id)}
-                      disabled={profiles.length === 1}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex gap-2">
-          <input
-            type="text"
-            placeholder="New profile name..."
-            value={newProfileName}
-            onChange={(e) => setNewProfileName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') handleCreateProfile() }}
-            className="flex-1 bg-[#0a0a0f] border border-[#1e1e2e] rounded-lg px-3 py-2 text-sm font-mono text-[#e8e8f0] placeholder:text-[#3a3a4e] outline-none focus:border-[#2ecc71]/40 transition-colors"
-          />
-          <Button variant="primary" size="sm" onClick={handleCreateProfile} disabled={!newProfileName.trim()}>
-            <Plus className="w-4 h-4" /> Add
-          </Button>
-        </div>
-      </Card>
-
       {/* Danger zone */}
       <Card className="border-[#e74c3c]/20">
         <p className="text-[10px] uppercase tracking-widest text-[#e74c3c]/70 mb-3">Danger Zone</p>
-
         {!showReset ? (
           <Button variant="danger" size="sm" onClick={() => setShowReset(true)}>
-            <AlertTriangle className="w-3 h-3" /> Clear All Data
+            <AlertTriangle className="w-3 h-3" /> Clear All Bets
           </Button>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-[#e8e8f0] font-mono">
-              This will delete ALL profiles and bets. Cannot be undone.
+              This will delete ALL your bets. This cannot be undone.
             </p>
             <div className="flex gap-2">
               <Button
                 variant="danger"
                 size="sm"
                 className="flex-1"
-                onClick={() => { localStorage.removeItem('edgetracker-store'); window.location.reload() }}
+                onClick={async () => {
+                  const { bets, deleteBet } = useStore.getState()
+                  await Promise.all(bets.map((b) => deleteBet(b.id)))
+                  setShowReset(false)
+                }}
               >
-                Yes, Wipe Everything
+                Yes, Delete All Bets
               </Button>
               <Button variant="secondary" size="sm" className="flex-1" onClick={() => setShowReset(false)}>
                 Cancel

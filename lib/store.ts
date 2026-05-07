@@ -1,117 +1,59 @@
 'use client'
 
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import { Bet, Config, Profile } from './types'
+import { doc, setDoc, deleteDoc, collection } from 'firebase/firestore'
+import { auth, db } from './firebase'
+import { Bet, Config } from './types'
 
 const DEFAULT_CONFIG: Config = { initialBankroll: 1000, unitPct: 2 }
-const DEFAULT_PROFILE_ID = 'default'
 
 interface Store {
   bets: Bet[]
   config: Config
-  profiles: Profile[]
-  activeProfileId: string
-
-  addBet: (bet: Bet) => void
-  updateBet: (id: string, updates: Partial<Bet>) => void
-  deleteBet: (id: string) => void
-  setConfig: (config: Partial<Config>) => void
-
-  createProfile: (name: string) => void
-  switchProfile: (id: string) => void
-  deleteProfile: (id: string) => void
-  renameProfile: (id: string, name: string) => void
+  addBet: (bet: Bet) => Promise<void>
+  updateBet: (id: string, updates: Partial<Bet>) => Promise<void>
+  deleteBet: (id: string) => Promise<void>
+  setConfig: (config: Partial<Config>) => Promise<void>
 }
 
-function sync(profiles: Profile[], activeId: string, bets: Bet[], config: Config): Profile[] {
-  return profiles.map((p) => (p.id === activeId ? { ...p, bets, config } : p))
+function uid() {
+  return auth.currentUser?.uid
 }
 
-export const useStore = create<Store>()(
-  persist(
-    (set) => ({
-      bets: [],
-      config: DEFAULT_CONFIG,
-      profiles: [{ id: DEFAULT_PROFILE_ID, name: 'Main', bets: [], config: DEFAULT_CONFIG }],
-      activeProfileId: DEFAULT_PROFILE_ID,
+export const useStore = create<Store>()((set, get) => ({
+  bets: [],
+  config: DEFAULT_CONFIG,
 
-      addBet: (bet) =>
-        set((s) => {
-          const bets = [bet, ...s.bets]
-          return { bets, profiles: sync(s.profiles, s.activeProfileId, bets, s.config) }
-        }),
+  addBet: async (bet) => {
+    set((s) => ({ bets: [bet, ...s.bets] }))
+    const u = uid()
+    if (u) await setDoc(doc(db, 'users', u, 'bets', bet.id), bet)
+  },
 
-      updateBet: (id, updates) =>
-        set((s) => {
-          const bets = s.bets.map((b) => (b.id === id ? { ...b, ...updates } : b))
-          return { bets, profiles: sync(s.profiles, s.activeProfileId, bets, s.config) }
-        }),
+  updateBet: async (id, updates) => {
+    set((s) => ({ bets: s.bets.map((b) => (b.id === id ? { ...b, ...updates } : b)) }))
+    const u = uid()
+    if (u) await setDoc(doc(db, 'users', u, 'bets', id), updates, { merge: true })
+  },
 
-      deleteBet: (id) =>
-        set((s) => {
-          const bets = s.bets.filter((b) => b.id !== id)
-          return { bets, profiles: sync(s.profiles, s.activeProfileId, bets, s.config) }
-        }),
+  deleteBet: async (id) => {
+    set((s) => ({ bets: s.bets.filter((b) => b.id !== id) }))
+    const u = uid()
+    if (u) await deleteDoc(doc(db, 'users', u, 'bets', id))
+  },
 
-      setConfig: (config) =>
-        set((s) => {
-          const newConfig = { ...s.config, ...config }
-          return { config: newConfig, profiles: sync(s.profiles, s.activeProfileId, s.bets, newConfig) }
-        }),
-
-      createProfile: (name) => {
-        const id = crypto.randomUUID()
-        const profile: Profile = { id, name, bets: [], config: DEFAULT_CONFIG }
-        set((s) => ({
-          profiles: [...s.profiles, profile],
-          bets: [],
-          config: DEFAULT_CONFIG,
-          activeProfileId: id,
-        }))
-      },
-
-      switchProfile: (id) =>
-        set((s) => {
-          const profile = s.profiles.find((p) => p.id === id)
-          if (!profile) return s
-          return { bets: profile.bets, config: profile.config, activeProfileId: id }
-        }),
-
-      deleteProfile: (id) =>
-        set((s) => {
-          if (s.profiles.length === 1) return s
-          const profiles = s.profiles.filter((p) => p.id !== id)
-          if (s.activeProfileId !== id) return { profiles }
-          const next = profiles[0]
-          return { profiles, bets: next.bets, config: next.config, activeProfileId: next.id }
-        }),
-
-      renameProfile: (id, name) =>
-        set((s) => ({
-          profiles: s.profiles.map((p) => (p.id === id ? { ...p, name } : p)),
-        })),
-    }),
-    {
-      name: 'edgetracker-store',
-      version: 1,
-      migrate: (state: any, version) => {
-        if (version === 0) {
-          const bets = state.bets || []
-          const config = state.config || DEFAULT_CONFIG
-          return {
-            ...state,
-            profiles: [{ id: DEFAULT_PROFILE_ID, name: 'Main', bets, config }],
-            activeProfileId: DEFAULT_PROFILE_ID,
-          }
-        }
-        return state
-      },
+  setConfig: async (configUpdate) => {
+    const newConfig = { ...get().config, ...configUpdate }
+    if (newConfig.currentBankrollOverride === undefined) {
+      delete newConfig.currentBankrollOverride
     }
-  )
-)
+    set({ config: newConfig })
+    const u = uid()
+    if (u) await setDoc(doc(db, 'users', u, 'config'), newConfig)
+  },
+}))
 
-// Pure selectors — components pass bets/config from useStore()
+// Pure selectors
 export function unitSize(config: Config): number {
   return (config.initialBankroll * config.unitPct) / 100
 }
