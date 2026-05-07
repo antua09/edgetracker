@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { createUserWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { BarChart2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,8 +14,6 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
-
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
     setError('')
@@ -25,7 +22,7 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       await createUserWithEmailAndPassword(auth, email, password)
-      router.replace('/')
+      window.location.replace('/')
     } catch (err: any) {
       if (err.code === 'auth/email-already-in-use') setError('Email already registered.')
       else setError('Could not create account. Try again.')

@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { BarChart2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,15 +13,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
-
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, email, password)
-      router.replace('/')
+      window.location.replace('/')
     } catch {
       setError('Email or password incorrect.')
     } finally {

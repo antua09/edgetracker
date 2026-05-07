@@ -6,7 +6,8 @@ import { signOut } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
 import { useAuth } from '@/lib/authContext'
 import { cn } from '@/lib/utils'
-import { BarChart2, Home, PlusCircle, Clock, Settings, LogOut } from 'lucide-react'
+import { Home, PlusCircle, Clock, Settings, LogOut } from 'lucide-react'
+import Logo from './Logo'
 
 const links = [
   { href: '/', label: 'Dashboard', icon: Home },
@@ -29,8 +30,8 @@ export default function Navbar() {
     <>
       {/* Desktop sidebar */}
       <aside className="hidden md:flex flex-col w-56 min-h-screen border-r border-[#1e1e2e] bg-[#111118] fixed left-0 top-0 z-40">
-        <div className="flex items-center gap-2 px-5 py-5 border-b border-[#1e1e2e]">
-          <BarChart2 className="text-[#2ecc71] w-5 h-5" />
+        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-[#1e1e2e]">
+          <Logo size={30} />
           <span className="font-heading text-xl tracking-widest text-[#e8e8f0]">EDGETRACKER</span>
         </div>
 
