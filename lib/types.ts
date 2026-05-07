@@ -15,6 +15,14 @@ export interface Bet {
 export interface Config {
   initialBankroll: number
   unitPct: number
+  currentBankrollOverride?: number
+}
+
+export interface Profile {
+  id: string
+  name: string
+  bets: Bet[]
+  config: Config
 }
 
 export interface BankrollSnapshot {
